@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Immersive Scenery</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body,html{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:black;
+    font-family:sans-serif;
+}
+
+/* スライド */
+.slide{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+
+    opacity:0;
+    transform:scale(1.08);
+    transition:opacity 2.5s ease, transform 10s ease;
+
+    filter:brightness(0.75) saturate(1.2);
+}
+
+.slide.active{
+    opacity:1;
+    transform:scale(1);
+}
+
+/* 没入モード（明るくする） */
+body.focus .slide{
+    filter:brightness(1.05) saturate(1.3);
+}
+
+/* オーバーレイ */
+.overlay{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.2));
+    pointer-events:none;
+    transition:opacity 0.8s;
+}
+
+body.focus .overlay{
+    opacity:0;
+}
+
+/* UI */
+.content{
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    color:white;
+    text-align:center;
+    z-index:10;
+    text-shadow:0 0 20px rgba(0,0,0,0.7);
+    transition:opacity 0.6s;
+}
+
+.content h1{
+    font-size:clamp(40px,7vw,90px);
+    letter-spacing:6px;
+}
+
+.content p{
+    margin-top:10px;
+    opacity:0.85;
+}
+
+/* ドット */
+.dots{
+    position:absolute;
+    bottom:20px;
+    width:100%;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    z-index:10;
+}
+
+.dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.3);
+    transition:0.3s;
+}
+
+.dot.active{
+    width:28px;
+    border-radius:20px;
+    background:white;
+}
+
+/* ボタン */
+button{
+    position:absolute;
+    z-index:20;
+    border:none;
+    cursor:pointer;
+    border-radius:8px;
+    transition:0.3s;
+}
+
+/* 没入ボタン */
+#focusBtn{
+    top:20px;
+    right:20px;
+    padding:10px 14px;
+    background:rgba(255,255,255,0.15);
+    color:white;
+    backdrop-filter:blur(10px);
+}
+
+/* 戻るボタン（小さい） */
+#exitBtn{
+    top:15px;
+    left:15px;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    display:none;
+    background:rgba(255,255,255,0.25);
+    color:white;
+}
+
+/* 没入時 */
+body.focus .content,
+body.focus .dots{
+    opacity:0;
+    pointer-events:none;
+}
+
+body.focus #focusBtn{
+    display:none;
+}
+
+body.focus #exitBtn{
+    display:block;
+}
+
+/* ホバー */
+button:hover{
+    transform:scale(1.05);
+}
+</style>
+</head>
+
+<body>
+
+<!-- 画像 -->
+<div class="slide active" style="background-image:url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1493246507139-91e8fad9978e?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070&auto=format&fit=crop');"></div>
+<div class="slide" style="background-image:url('https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?q=80&w=2070&auto=format&fit=crop');"></div>
+
+<div class="overlay"></div>
+
+<!-- UI -->
+<div class="content">
+    <h1>SCENERY</h1>
+    <p>クリックで没入モード</p>
+</div>
+
+<div class="dots"></div>
+
+<!-- ボタン -->
+<button id="focusBtn">没入</button>
+<button id="exitBtn">×</button>
+
+<script>
+
+const slides = document.querySelectorAll(".slide");
+const dotsContainer = document.querySelector(".dots");
+
+let current = 0;
+
+/* ドット生成 */
+slides.forEach(()=>{
+    const d = document.createElement("div");
+    d.classList.add("dot");
+    dotsContainer.appendChild(d);
+});
+
+const dots = document.querySelectorAll(".dot");
+
+dots[0].classList.add("active");
+
+/* スライド */
+function next(){
+    slides[current].classList.remove("active");
+    dots[current].classList.remove("active");
+
+    current = (current + 1) % slides.length;
+
+    slides[current].classList.add("active");
+    dots[current].classList.add("active");
+}
+
+/* 間隔長め（12秒） */
+let timer = setInterval(next, 12000);
+
+/* ボタン */
+const focusBtn = document.getElementById("focusBtn");
+const exitBtn = document.getElementById("exitBtn");
+
+focusBtn.onclick = ()=>{
+    document.body.classList.add("focus");
+};
+
+exitBtn.onclick = ()=>{
+    document.body.classList.remove("focus");
+};
+
+</script>
+
+</body>
+</html>
